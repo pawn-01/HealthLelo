@@ -468,7 +468,7 @@ exports.getRecommendedResources = async (req, res, next) => {
     }
 
     // Get resources matching these categories or high-rated resources
-    const recommendedResources = await EducationalResource.find({
+    const allRecommendedResources = await EducationalResource.find({
       $or: [
         { category: { $in: relevantCategories } },
         { isFeatured: true },
@@ -476,7 +476,11 @@ exports.getRecommendedResources = async (req, res, next) => {
       ]
     })
     .sort({ 'rating.average': -1, views: -1, createdAt: -1 })
-    .limit(10);
+    .limit(30); // Get more to randomize selection
+
+    // Randomize the selection and take 8-10 resources
+    const shuffled = allRecommendedResources.sort(() => Math.random() - 0.5);
+    const recommendedResources = shuffled.slice(0, Math.min(10, shuffled.length));
 
     res.status(200).json({
       resources: recommendedResources,

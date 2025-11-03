@@ -167,17 +167,13 @@ const Vitals = () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
-    // Case 1: No vitals at all in backend
-    if (vitalSigns.length === 0) {
-      return { hasVitals: false, allOutdated: false, message: 'Enter the vitals' };
-    }
+    // Define all required vital types
+    const requiredTypes = ['Blood Pressure', 'Heart Rate', 'Weight', 'Temperature', 'Blood Sugar', 'Cholesterol'];
     
-    // Case 2: Vitals exist, check if they are up to date
-    // Get latest vital sign for each type that user has recorded (by createdAt, not just date)
-    const types = ['Blood Pressure', 'Heart Rate', 'Weight', 'Temperature', 'Blood Sugar', 'Cholesterol'];
-    const latestVitals: VitalSign[] = [];
+    // Get latest vital sign for each type that user has recorded
+    const latestVitalsMap: Record<string, VitalSign> = {};
     
-    types.forEach(type => {
+    requiredTypes.forEach(type => {
       const filtered = vitalSigns.filter(vs => vs.type === type);
       if (filtered.length > 0) {
         // Sort by createdAt first (latest creation time), then by date
@@ -187,27 +183,74 @@ const Vitals = () => {
           if (bCreated !== aCreated) return bCreated - aCreated;
           return new Date(b.date).getTime() - new Date(a.date).getTime();
         })[0];
-        latestVitals.push(latest);
+        latestVitalsMap[type] = latest;
       }
     });
     
-    // If user has recorded vitals, check dates
-    if (latestVitals.length > 0) {
-      // Check if ALL latest vitals are NOT from today
-      const allOutdated = latestVitals.every(vital => {
-        if (!vital || !vital.date) return true;
-        const vitalDate = new Date(vital.date);
+    // Find vitals that need updating
+    const missingVitals: string[] = [];
+    const outdatedVitals: string[] = [];
+    
+    requiredTypes.forEach(type => {
+      const latestVital = latestVitalsMap[type];
+      
+      if (!latestVital) {
+        // Vital type has never been recorded
+        missingVitals.push(type);
+      } else {
+        // Check if vital is from today
+        const vitalDate = new Date(latestVital.date);
         vitalDate.setHours(0, 0, 0, 0);
-        // Only consider outdated if the date is strictly before today
-        return vitalDate.getTime() < today.getTime();
-      });
-
-      // If ALL latest vitals are outdated (not from today)
-      if (allOutdated) {
-        return { hasVitals: true, allOutdated: true, message: 'Update those vitals' };
+        if (vitalDate.getTime() < today.getTime()) {
+          outdatedVitals.push(type);
+        }
+      }
+    });
+    
+    // Create alert message if any vitals need updating
+    if (missingVitals.length > 0 || outdatedVitals.length > 0) {
+      const needsAttention: string[] = [];
+      
+      if (missingVitals.length > 0) {
+        needsAttention.push(...missingVitals);
+      }
+      
+      if (outdatedVitals.length > 0) {
+        needsAttention.push(...outdatedVitals);
+      }
+      
+      const vitalsList = needsAttention.join(', ');
+      
+      if (missingVitals.length > 0 && outdatedVitals.length > 0) {
+        // Both missing and outdated
+        const missingList = missingVitals.join(', ');
+        const outdatedList = outdatedVitals.join(', ');
+        return { 
+          hasVitals: true, 
+          allOutdated: true, 
+          message: `⚠️ Daily Reminder: Please update your vital signs!\n\nMissing: ${missingList}\nOutdated: ${outdatedList}\n\nPlease record all vital signs to keep your health data current.` 
+        };
+      } else if (missingVitals.length > 0) {
+        // Only missing
+        return { 
+          hasVitals: false, 
+          allOutdated: false, 
+          message: `⚠️ Reminder: Please record your vital signs!\n\nMissing: ${vitalsList}\n\nPlease record all required vital signs to track your health.` 
+        };
+      } else {
+        // Only outdated
+        const lastDate = latestVitalsMap[outdatedVitals[0]]?.date 
+          ? format(new Date(latestVitalsMap[outdatedVitals[0]].date), 'MMM dd, yyyy') 
+          : 'unknown';
+        return { 
+          hasVitals: true, 
+          allOutdated: true, 
+          message: `⚠️ Daily Reminder: Your vital signs need updating!\n\nOutdated: ${vitalsList}\nLast recorded on: ${lastDate}\n\nPlease update these vital signs to keep your health data current.` 
+        };
       }
     }
     
+    // All vitals are present and up to date
     return { hasVitals: true, allOutdated: false, message: null };
   }, [vitalSigns]);
 
@@ -221,24 +264,24 @@ const Vitals = () => {
 
   // Show alert based on vitals status - runs after data is loaded (only once per page visit)
   useEffect(() => {
-    // Wait for initial data load
+    // Wait for initial data load and only check once
     if (hasCheckedVitals) return;
     
-    // Only show alert if there are vitals AND they need updating
-    // Don't show alert if user has vitals from today
-    if (vitalSigns.length > 0 && checkVitalsStatus.message && checkVitalsStatus.allOutdated) {
-      // Small delay to ensure vitals are fully loaded
+    // Show alert if there's a message to display (either no vitals or outdated vitals)
+    if (checkVitalsStatus.message) {
       const timer = setTimeout(() => {
         alert(checkVitalsStatus.message);
         setHasCheckedVitals(true);
-      }, 500);
+      }, 800);
       
       return () => clearTimeout(timer);
-    } else if (vitalSigns.length > 0 || checkVitalsStatus.message === null) {
-      // Mark as checked if we have vitals or no message needed
+    } else {
+      // No message needed, mark as checked
+      // This will trigger when vitalSigns.length > 0 AND message is null (all up to date)
       setHasCheckedVitals(true);
     }
-  }, [checkVitalsStatus.message, checkVitalsStatus.allOutdated, hasCheckedVitals, vitalSigns.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkVitalsStatus.message, vitalSigns.length]);
 
   const fetchAlerts = async () => {
     try {

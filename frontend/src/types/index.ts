@@ -86,6 +86,11 @@ export interface HealthcareProvider {
   };
   rating: number;
   reviewCount: number;
+  availability?: {
+    days?: string[];
+    startTime?: string;
+    endTime?: string;
+  };
 }
 
 export interface Appointment {

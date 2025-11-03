@@ -46,7 +46,7 @@ const Providers = () => {
   }, [selectedProvider]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages]);
 
   const fetchProviders = async () => {
@@ -303,6 +303,12 @@ const Providers = () => {
                         placeholder="Type your message..."
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && newMessage.trim()) {
+                            e.preventDefault();
+                            handleSendMessage(e as any);
+                          }
+                        }}
                       />
                       <button className="btn btn-primary" type="submit" disabled={!newMessage.trim()}>
                         <FaPaperPlane className="me-1" />

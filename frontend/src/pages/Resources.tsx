@@ -29,6 +29,7 @@ const Resources = () => {
   const [discussionContent, setDiscussionContent] = useState('');
   const [replyContent, setReplyContent] = useState<{ [key: string]: string }>({});
   const [isSaved, setIsSaved] = useState<{ [key: string]: boolean }>({});
+  const [viewedResources, setViewedResources] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     fetchResources();
@@ -39,17 +40,16 @@ const Resources = () => {
   useEffect(() => {
     if (selectedResource) {
       fetchResourceDetails();
-      fetchReviews();
-      fetchDiscussions();
       checkIfSaved();
       fetchMyRating();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedResource]);
 
   const fetchResources = async () => {
     try {
       setLoading(true);
-      const params: any = { limit: 50 };
+      const params: any = { limit: 15 };
       if (selectedType !== 'All') params.type = selectedType;
       if (selectedCategory !== 'All') params.category = selectedCategory;
       if (searchQuery) params.search = searchQuery;
@@ -92,8 +92,47 @@ const Resources = () => {
   const fetchResourceDetails = async () => {
     if (!selectedResource) return;
     try {
-      const response = await resourcesAPI.getResource(selectedResource._id);
-      setSelectedResource(response.data.resource);
+      const resourceId = selectedResource._id;
+      
+      // Only increment view count if this resource hasn't been viewed in this session
+      if (!viewedResources.has(resourceId)) {
+        const response = await resourcesAPI.getResource(resourceId);
+        setSelectedResource(response.data.resource);
+        setViewedResources(prev => new Set(prev).add(resourceId));
+        
+        // Update the view count in the resources list
+        setResources(prevResources => 
+          prevResources.map(r => 
+            r._id === resourceId 
+              ? { ...r, views: response.data.resource.views }
+              : r
+          )
+        );
+        
+        // Update the view count in recommended resources list
+        setRecommendedResources(prevResources => 
+          prevResources.map(r => 
+            r._id === resourceId 
+              ? { ...r, views: response.data.resource.views }
+              : r
+          )
+        );
+        
+        // Update the view count in saved resources list
+        setSavedResources(prevSaved => 
+          prevSaved.map(sr => {
+            const resource = sr.resource && typeof sr.resource === 'object' ? sr.resource : null;
+            if (resource && resource._id === resourceId) {
+              return { ...sr, resource: { ...resource, views: response.data.resource.views } };
+            }
+            return sr;
+          })
+        );
+      }
+      
+      // Always fetch reviews and discussions (they don't increment view count)
+      await fetchReviews();
+      await fetchDiscussions();
     } catch (error) {
       console.error('Error fetching resource details:', error);
     }

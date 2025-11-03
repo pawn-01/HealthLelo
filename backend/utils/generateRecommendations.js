@@ -3,6 +3,13 @@ const VitalSign = require('../models/VitalSign');
 const FitnessActivity = require('../models/FitnessActivity');
 const HealthRecommendation = require('../models/HealthRecommendation');
 
+// Helper function to randomly select items from an array
+const selectRandomItems = (array, count) => {
+  if (!array || array.length === 0) return [];
+  const shuffled = [...array].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, Math.min(count, shuffled.length));
+};
+
 // Hardcoded base recommendations for all users
 const getBaseRecommendations = () => {
   return [
@@ -552,161 +559,409 @@ const generateRecommendations = async (userId) => {
   if (abnormalTypes.length > 0) {
     abnormalTypes.forEach(type => {
       if (type === 'Blood Pressure') {
-        recommendations.push({
-          category: 'Medical',
-          title: 'Monitor Blood Pressure - Action Required',
-          description: 'Your latest blood pressure readings are outside the normal range. This requires immediate medical attention. Please consult with your healthcare provider before making any changes to your lifestyle or medications.',
-          actionableSteps: [
-            { step: 'Schedule an appointment with your healthcare provider immediately' },
-            { step: 'Continue monitoring blood pressure daily at the same time as recommended by your doctor' },
-            { step: 'Follow your healthcare provider\'s dietary recommendations regarding sodium intake' },
-            { step: 'Engage in physical activity only as approved by your healthcare provider' },
-            { step: 'Manage stress through relaxation techniques approved by your doctor' },
-            { step: 'Take medications exactly as prescribed' }
-          ],
-          externalLinks: [{
-            url: 'https://www.heart.org/en/health-topics/high-blood-pressure',
-            description: 'American Heart Association - High Blood Pressure'
-          }],
-          priority: 'High'
-        });
+        const bpMedicalOptions = [
+          {
+            category: 'Medical',
+            title: 'Monitor Blood Pressure - Action Required',
+            description: 'Your latest blood pressure readings are outside the normal range. This requires immediate medical attention. Please consult with your healthcare provider before making any changes to your lifestyle or medications.',
+            actionableSteps: [
+              { step: 'Schedule an appointment with your healthcare provider immediately' },
+              { step: 'Continue monitoring blood pressure daily at the same time as recommended by your doctor' },
+              { step: 'Follow your healthcare provider\'s dietary recommendations regarding sodium intake' },
+              { step: 'Engage in physical activity only as approved by your healthcare provider' },
+              { step: 'Manage stress through relaxation techniques approved by your doctor' },
+              { step: 'Take medications exactly as prescribed' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/health-topics/high-blood-pressure',
+              description: 'American Heart Association - High Blood Pressure'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Medical',
+            title: 'Hypertension Management - Immediate Healthcare Consultation',
+            description: 'Your elevated blood pressure readings require prompt medical evaluation. Consult with your healthcare provider to develop an appropriate management plan.',
+            actionableSteps: [
+              { step: 'Contact your healthcare provider as soon as possible' },
+              { step: 'Keep a blood pressure log for your next appointment' },
+              { step: 'Follow medication instructions exactly if prescribed' },
+              { step: 'Avoid salt and processed foods until medical consultation' },
+              { step: 'Rest and avoid strenuous activities until cleared by your doctor' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/health-topics/high-blood-pressure',
+              description: 'American Heart Association - High Blood Pressure'
+            }],
+            priority: 'High'
+          }
+        ];
         
-        // Add related nutrition recommendation for blood pressure
-        recommendations.push({
-          category: 'Nutrition',
-          title: 'Lower Sodium Intake for Blood Pressure Management',
-          description: 'Based on your abnormal blood pressure readings, reducing sodium intake is crucial. Consult with your healthcare provider for specific dietary recommendations.',
-          actionableSteps: [
-            { step: 'Consult your healthcare provider for daily sodium limits' },
-            { step: 'Read food labels to identify sodium content' },
-            { step: 'Use herbs and spices instead of salt when cooking' },
-            { step: 'Rinse canned foods to reduce sodium' },
-            { step: 'Cook from scratch to control sodium levels' },
-            { step: 'Limit processed and restaurant foods' }
-          ],
-          externalLinks: [{
-            url: 'https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/sodium',
-            description: 'American Heart Association - Sodium & Salt'
-          }],
-          priority: 'High'
-        });
+        const bpNutritionOptions = [
+          {
+            category: 'Nutrition',
+            title: 'Lower Sodium Intake for Blood Pressure Management',
+            description: 'Based on your abnormal blood pressure readings, reducing sodium intake is crucial. Consult with your healthcare provider for specific dietary recommendations.',
+            actionableSteps: [
+              { step: 'Consult your healthcare provider for daily sodium limits' },
+              { step: 'Read food labels to identify sodium content' },
+              { step: 'Use herbs and spices instead of salt when cooking' },
+              { step: 'Rinse canned foods to reduce sodium' },
+              { step: 'Cook from scratch to control sodium levels' },
+              { step: 'Limit processed and restaurant foods' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/sodium',
+              description: 'American Heart Association - Sodium & Salt'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Nutrition',
+            title: 'DASH Diet for Blood Pressure Control',
+            description: 'The DASH (Dietary Approaches to Stop Hypertension) diet is proven to help lower blood pressure. Please discuss with your healthcare provider before starting.',
+            actionableSteps: [
+              { step: 'Increase intake of fruits and vegetables to 8-10 servings daily' },
+              { step: 'Choose whole grains instead of refined grains' },
+              { step: 'Include low-fat dairy products' },
+              { step: 'Opt for lean proteins like fish, poultry, and legumes' },
+              { step: 'Limit sodium to less than 2,300mg per day' },
+              { step: 'Consult with a dietitian for personalized meal planning' }
+            ],
+            externalLinks: [{
+              url: 'https://www.nhlbi.nih.gov/education/dash-eating-plan',
+              description: 'NIH - DASH Eating Plan'
+            }],
+            priority: 'High'
+          }
+        ];
+        
+        const bpLifestyleOptions = [
+          {
+            category: 'Lifestyle',
+            title: 'Reduce Stress to Lower Blood Pressure',
+            description: 'Chronic stress can contribute to elevated blood pressure. Adopt stress-management techniques as approved by your healthcare provider.',
+            actionableSteps: [
+              { step: 'Practice deep breathing exercises for 10 minutes daily' },
+              { step: 'Try meditation or mindfulness techniques' },
+              { step: 'Engage in gentle physical activity if approved by your doctor' },
+              { step: 'Prioritize adequate sleep (7-9 hours nightly)' },
+              { step: 'Consider talking to a counselor about stress management' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/healthy-living/healthy-lifestyle/stress-management',
+              description: 'American Heart Association - Stress Management'
+            }],
+            priority: 'Medium'
+          }
+        ];
+        
+        // Select 1 Medical, 1 Nutrition, and randomly include Lifestyle
+        const selectedMedical = selectRandomItems(bpMedicalOptions, 1);
+        const selectedNutrition = selectRandomItems(bpNutritionOptions, 1);
+        const selectedLifestyle = selectRandomItems(bpLifestyleOptions, Math.floor(Math.random() * 2)); // 0 or 1
+        
+        recommendations.push(...selectedMedical, ...selectedNutrition, ...selectedLifestyle);
       }
       
       if (type === 'Heart Rate') {
-        recommendations.push({
-          category: 'Medical',
-          title: 'Irregular Heart Rate Detected - Consult Healthcare Provider',
-          description: 'Your latest heart rate readings are outside the normal range. Please consult with your healthcare provider before making any lifestyle changes.',
-          actionableSteps: [
-            { step: 'Schedule an appointment with your healthcare provider for evaluation' },
-            { step: 'Avoid caffeine and stimulants only if recommended by your doctor' },
-            { step: 'Practice stress management techniques as appropriate' },
-            { step: 'Ensure adequate sleep (7-9 hours) as recommended' },
-            { step: 'Follow all medical advice from your healthcare provider' }
-          ],
-          externalLinks: [{
-            url: 'https://www.heart.org/en/health-topics/arrhythmia',
-            description: 'American Heart Association - Arrhythmia Information'
-          }],
-          priority: 'High'
-        });
+        const hrOptions = [
+          {
+            category: 'Medical',
+            title: 'Irregular Heart Rate Detected - Consult Healthcare Provider',
+            description: 'Your latest heart rate readings are outside the normal range. Please consult with your healthcare provider before making any lifestyle changes.',
+            actionableSteps: [
+              { step: 'Schedule an appointment with your healthcare provider for evaluation' },
+              { step: 'Avoid caffeine and stimulants only if recommended by your doctor' },
+              { step: 'Practice stress management techniques as appropriate' },
+              { step: 'Ensure adequate sleep (7-9 hours) as recommended' },
+              { step: 'Follow all medical advice from your healthcare provider' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/health-topics/arrhythmia',
+              description: 'American Heart Association - Arrhythmia Information'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Medical',
+            title: 'Abnormal Heart Rhythm - Cardiac Evaluation Needed',
+            description: 'Your heart rate irregularities warrant immediate medical assessment. Contact your healthcare provider for a comprehensive cardiac evaluation.',
+            actionableSteps: [
+              { step: 'Contact your healthcare provider immediately' },
+              { step: 'Document when heart rate irregularities occur and any associated symptoms' },
+              { step: 'Avoid strenuous activities until medically cleared' },
+              { step: 'Limit alcohol and caffeine intake' },
+              { step: 'Follow all prescribed cardiac medications if any' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/health-topics/arrhythmia',
+              description: 'American Heart Association - Arrhythmia Information'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Lifestyle',
+            title: 'Heart Rate Management Through Breathing Exercises',
+            description: 'Practicing controlled breathing can help regulate irregular heart rhythms. Discuss with your healthcare provider before starting.',
+            actionableSteps: [
+              { step: 'Practice deep, slow breathing exercises twice daily' },
+              { step: 'Try the 4-7-8 breathing technique: inhale 4s, hold 7s, exhale 8s' },
+              { step: 'Avoid stimulants that may affect heart rate' },
+              { step: 'Stay well-hydrated throughout the day' },
+              { step: 'Get adequate rest and sleep' }
+            ],
+            externalLinks: [{
+              url: 'https://www.health.harvard.edu/mind-and-mood/relaxation-techniques-breath-control-helps-quell-erratic-stress',
+              description: 'Harvard Health - Breathing Techniques'
+            }],
+            priority: 'Medium'
+          }
+        ];
+        
+        const selected = selectRandomItems(hrOptions, 1);
+        recommendations.push(...selected);
       }
       
       if (type === 'Blood Sugar') {
-        recommendations.push({
-          category: 'Medical',
-          title: 'Blood Sugar Levels Out of Range - Medical Attention Needed',
-          description: 'Your latest blood sugar readings are outside the normal range. Please consult with your healthcare provider immediately for proper management.',
-          actionableSteps: [
-            { step: 'Schedule an appointment with your healthcare provider immediately' },
-            { step: 'Monitor blood sugar levels regularly as recommended by your doctor' },
-            { step: 'Follow a balanced meal plan with consistent meal times' },
-            { step: 'Take medications as prescribed by your healthcare provider' },
-            { step: 'Work with a certified diabetes educator for personalized guidance' }
-          ],
-          externalLinks: [{
-            url: 'https://www.diabetes.org/',
-            description: 'American Diabetes Association'
-          }],
-          priority: 'High'
-        });
+        const sugarMedicalOptions = [
+          {
+            category: 'Medical',
+            title: 'Blood Sugar Levels Out of Range - Medical Attention Needed',
+            description: 'Your latest blood sugar readings are outside the normal range. Please consult with your healthcare provider immediately for proper management.',
+            actionableSteps: [
+              { step: 'Schedule an appointment with your healthcare provider immediately' },
+              { step: 'Monitor blood sugar levels regularly as recommended by your doctor' },
+              { step: 'Follow a balanced meal plan with consistent meal times' },
+              { step: 'Take medications as prescribed by your healthcare provider' },
+              { step: 'Work with a certified diabetes educator for personalized guidance' }
+            ],
+            externalLinks: [{
+              url: 'https://www.diabetes.org/',
+              description: 'American Diabetes Association'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Medical',
+            title: 'Abnormal Blood Glucose - Diabetes Screening Recommended',
+            description: 'Your blood sugar readings indicate a need for professional evaluation. Early detection and management are crucial for optimal health outcomes.',
+            actionableSteps: [
+              { step: 'Schedule comprehensive blood sugar testing with your healthcare provider' },
+              { step: 'Discuss HbA1c testing for long-term blood sugar assessment' },
+              { step: 'Maintain detailed glucose logs for your medical team' },
+              { step: 'Follow all medical recommendations promptly' },
+              { step: 'Consider consulting with an endocrinologist if advised' }
+            ],
+            externalLinks: [{
+              url: 'https://www.diabetes.org/diabetes/type-2',
+              description: 'American Diabetes Association - Type 2 Diabetes'
+            }],
+            priority: 'High'
+          }
+        ];
         
-        // Add related nutrition recommendation
-        recommendations.push({
-          category: 'Nutrition',
-          title: 'Blood Sugar Management Through Balanced Nutrition',
-          description: 'Based on your abnormal blood sugar readings, maintaining stable blood sugar through a balanced diet is important. Always consult with your healthcare provider before making dietary changes.',
-          actionableSteps: [
-            { step: 'Follow a balanced meal plan with consistent meal times' },
-            { step: 'Monitor carbohydrate intake as recommended by your healthcare provider' },
-            { step: 'Include fiber-rich foods in your diet' },
-            { step: 'Avoid skipping meals' },
-            { step: 'Work with a registered dietitian for personalized meal planning' }
-          ],
-          externalLinks: [{
-            url: 'https://www.diabetes.org/healthy-living/recipes-nutrition',
-            description: 'American Diabetes Association - Nutrition Resources'
-          }],
-          priority: 'High'
-        });
+        const sugarNutritionOptions = [
+          {
+            category: 'Nutrition',
+            title: 'Blood Sugar Management Through Balanced Nutrition',
+            description: 'Based on your abnormal blood sugar readings, maintaining stable blood sugar through a balanced diet is important. Always consult with your healthcare provider before making dietary changes.',
+            actionableSteps: [
+              { step: 'Follow a balanced meal plan with consistent meal times' },
+              { step: 'Monitor carbohydrate intake as recommended by your healthcare provider' },
+              { step: 'Include fiber-rich foods in your diet' },
+              { step: 'Avoid skipping meals' },
+              { step: 'Work with a registered dietitian for personalized meal planning' }
+            ],
+            externalLinks: [{
+              url: 'https://www.diabetes.org/healthy-living/recipes-nutrition',
+              description: 'American Diabetes Association - Nutrition Resources'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Nutrition',
+            title: 'Carbohydrate Counting for Stable Blood Sugar',
+            description: 'Learning to count carbohydrates can help maintain more stable blood sugar levels. Work with a diabetes educator or dietitian for personalized guidance.',
+            actionableSteps: [
+              { step: 'Learn to identify carbohydrate-containing foods' },
+              { step: 'Track carbohydrate intake at each meal' },
+              { step: 'Aim for consistent carb amounts at similar times daily' },
+              { step: 'Read nutrition labels carefully' },
+              { step: 'Keep a food and glucose log to identify patterns' }
+            ],
+            externalLinks: [{
+              url: 'https://www.diabetes.org/healthy-living/recipes-nutrition/understanding-carbs',
+              description: 'American Diabetes Association - Carbohydrates'
+            }],
+            priority: 'High'
+          }
+        ];
+        
+        const selectedMedical = selectRandomItems(sugarMedicalOptions, 1);
+        const selectedNutrition = selectRandomItems(sugarNutritionOptions, 1);
+        recommendations.push(...selectedMedical, ...selectedNutrition);
       }
       
       if (type === 'Temperature') {
-        recommendations.push({
-          category: 'Medical',
-          title: 'Abnormal Body Temperature - Seek Medical Advice',
-          description: 'Your latest temperature reading is outside the normal range. Please consult with your healthcare provider to determine the cause.',
-          actionableSteps: [
-            { step: 'Schedule an appointment with your healthcare provider' },
-            { step: 'Monitor your temperature regularly' },
-            { step: 'Stay hydrated and rest as recommended' },
-            { step: 'Follow your healthcare provider\'s advice' }
-          ],
-          externalLinks: [{
-            url: 'https://www.cdc.gov/fever/',
-            description: 'CDC - Fever Information'
-          }],
-          priority: 'High'
-        });
+        const tempOptions = [
+          {
+            category: 'Medical',
+            title: 'Abnormal Body Temperature - Seek Medical Advice',
+            description: 'Your latest temperature reading is outside the normal range. Please consult with your healthcare provider to determine the cause.',
+            actionableSteps: [
+              { step: 'Schedule an appointment with your healthcare provider' },
+              { step: 'Monitor your temperature regularly' },
+              { step: 'Stay hydrated and rest as recommended' },
+              { step: 'Follow your healthcare provider\'s advice' }
+            ],
+            externalLinks: [{
+              url: 'https://www.cdc.gov/fever/',
+              description: 'CDC - Fever Information'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Medical',
+            title: 'Fever Management - Medical Evaluation Recommended',
+            description: 'Your elevated body temperature may indicate an underlying condition requiring medical attention. Contact your healthcare provider promptly.',
+            actionableSteps: [
+              { step: 'Contact your healthcare provider, especially if fever persists' },
+              { step: 'Monitor temperature every 4-6 hours and document readings' },
+              { step: 'Stay well-hydrated with water and electrolyte solutions' },
+              { step: 'Get plenty of rest to aid recovery' },
+              { step: 'Seek immediate medical attention if fever is very high (>103°F or >39.4°C)' }
+            ],
+            externalLinks: [{
+              url: 'https://www.cdc.gov/fever/',
+              description: 'CDC - Fever Information'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Lifestyle',
+            title: 'Support Immune System During Fever',
+            description: 'While managing an abnormal temperature, focus on rest and hydration to support your immune system.',
+            actionableSteps: [
+              { step: 'Get 8-10 hours of sleep nightly' },
+              { step: 'Stay hydrated with water, herbal teas, and clear broths' },
+              { step: 'Avoid strenuous activities until temperature normalizes' },
+              { step: 'Eat light, nutrient-dense foods' },
+              { step: 'Practice gentle breathing exercises if not too fatigued' }
+            ],
+            externalLinks: [{
+              url: 'https://www.hopkinsmedicine.org/health/conditions-and-diseases/fever',
+              description: 'Johns Hopkins - Fever Management'
+            }],
+            priority: 'Medium'
+          }
+        ];
+        
+        const selected = selectRandomItems(tempOptions, 1);
+        recommendations.push(...selected);
       }
       
       if (type === 'Cholesterol') {
-        recommendations.push({
-          category: 'Medical',
-          title: 'High Cholesterol Levels - Lifestyle Changes Needed',
-          description: 'Your latest cholesterol reading is elevated. Work with your healthcare provider to develop a plan for lowering cholesterol through diet and lifestyle changes.',
-          actionableSteps: [
-            { step: 'Schedule a consultation with your healthcare provider' },
-            { step: 'Follow a heart-healthy diet as recommended by your doctor' },
-            { step: 'Increase physical activity after doctor approval' },
-            { step: 'Limit saturated and trans fats' },
-            { step: 'Take medications as prescribed if recommended' }
-          ],
-          externalLinks: [{
-            url: 'https://www.heart.org/en/health-topics/cholesterol',
-            description: 'American Heart Association - Cholesterol'
-          }],
-          priority: 'High'
-        });
+        const cholMedicalOptions = [
+          {
+            category: 'Medical',
+            title: 'High Cholesterol Levels - Lifestyle Changes Needed',
+            description: 'Your latest cholesterol reading is elevated. Work with your healthcare provider to develop a plan for lowering cholesterol through diet and lifestyle changes.',
+            actionableSteps: [
+              { step: 'Schedule a consultation with your healthcare provider' },
+              { step: 'Follow a heart-healthy diet as recommended by your doctor' },
+              { step: 'Increase physical activity after doctor approval' },
+              { step: 'Limit saturated and trans fats' },
+              { step: 'Take medications as prescribed if recommended' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/health-topics/cholesterol',
+              description: 'American Heart Association - Cholesterol'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Medical',
+            title: 'Elevated Cholesterol - Cardiovascular Risk Management',
+            description: 'High cholesterol increases cardiovascular disease risk. Comprehensive management with your healthcare provider is essential for long-term heart health.',
+            actionableSteps: [
+              { step: 'Undergo comprehensive lipid panel testing as recommended' },
+              { step: 'Discuss statin therapy options if appropriate for your risk level' },
+              { step: 'Implement lifestyle modifications immediately' },
+              { step: 'Set up follow-up cholesterol testing schedule' },
+              { step: 'Consider cardiac risk assessment if recommended' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/health-topics/cholesterol/about-cholesterol',
+              description: 'American Heart Association - About Cholesterol'
+            }],
+            priority: 'High'
+          }
+        ];
         
-        // Add related nutrition recommendation
-        recommendations.push({
-          category: 'Nutrition',
-          title: 'Heart-Healthy Diet for Cholesterol Management',
-          description: 'Based on your elevated cholesterol levels, following a heart-healthy diet can help. Consult with your healthcare provider for specific recommendations.',
-          actionableSteps: [
-            { step: 'Limit saturated and trans fats' },
-            { step: 'Include omega-3 rich foods like fish' },
-            { step: 'Eat more soluble fiber from oats, beans, and fruits' },
-            { step: 'Include plant sterols in your diet' },
-            { step: 'Work with a registered dietitian for personalized meal planning' }
-          ],
-          externalLinks: [{
-            url: 'https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats',
-            description: 'American Heart Association - Fats and Oils'
-          }],
-          priority: 'High'
-        });
+        const cholNutritionOptions = [
+          {
+            category: 'Nutrition',
+            title: 'Heart-Healthy Diet for Cholesterol Management',
+            description: 'Based on your elevated cholesterol levels, following a heart-healthy diet can help. Consult with your healthcare provider for specific recommendations.',
+            actionableSteps: [
+              { step: 'Limit saturated and trans fats' },
+              { step: 'Include omega-3 rich foods like fish' },
+              { step: 'Eat more soluble fiber from oats, beans, and fruits' },
+              { step: 'Include plant sterols in your diet' },
+              { step: 'Work with a registered dietitian for personalized meal planning' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats',
+              description: 'American Heart Association - Fats and Oils'
+            }],
+            priority: 'High'
+          },
+          {
+            category: 'Nutrition',
+            title: 'Mediterranean Diet for Cholesterol Reduction',
+            description: 'The Mediterranean diet pattern is proven to help lower cholesterol levels. Discuss this approach with your healthcare provider.',
+            actionableSteps: [
+              { step: 'Increase consumption of fresh fruits and vegetables daily' },
+              { step: 'Include healthy fats like olive oil, nuts, and avocados' },
+              { step: 'Choose whole grains over refined grains' },
+              { step: 'Eat fish at least twice weekly' },
+              { step: 'Limit red meat and choose lean poultry in moderation' },
+              { step: 'Enjoy moderate amounts of red wine if your doctor approves' }
+            ],
+            externalLinks: [{
+              url: 'https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/mediterranean-diet/art-20047801',
+              description: 'Mayo Clinic - Mediterranean Diet'
+            }],
+            priority: 'High'
+          }
+        ];
+        
+        const cholExerciseOptions = [
+          {
+            category: 'Exercise',
+            title: 'Aerobic Exercise for Cholesterol Management',
+            description: 'Regular cardiovascular exercise can help improve cholesterol levels. Start slowly after consulting with your healthcare provider.',
+            actionableSteps: [
+              { step: 'Begin with 30 minutes of moderate exercise most days' },
+              { step: 'Choose activities you enjoy like brisk walking, swimming, or cycling' },
+              { step: 'Gradually increase intensity as fitness improves' },
+              { step: 'Aim for at least 150 minutes of moderate exercise weekly' },
+              { step: 'Track progress and celebrate milestones' }
+            ],
+            externalLinks: [{
+              url: 'https://www.heart.org/en/healthy-living/fitness/fitness-basics/aha-recs-for-physical-activity-in-adults',
+              description: 'American Heart Association - Exercise Guidelines'
+            }],
+            priority: 'Medium'
+          }
+        ];
+        
+        const selectedMedical = selectRandomItems(cholMedicalOptions, 1);
+        const selectedNutrition = selectRandomItems(cholNutritionOptions, 1);
+        const selectedExercise = selectRandomItems(cholExerciseOptions, Math.floor(Math.random() * 2)); // 0 or 1
+        
+        recommendations.push(...selectedMedical, ...selectedNutrition, ...selectedExercise);
       }
     });
   }
